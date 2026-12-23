@@ -1,5 +1,5 @@
 {
-  "name": "بارداری من",
+  "name": "my-pregnancy",
   "description": "برنامه ردیاب و هفته شمار بارداری",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
