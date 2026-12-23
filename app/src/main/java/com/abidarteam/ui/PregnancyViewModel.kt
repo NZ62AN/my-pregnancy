@@ -43,6 +43,12 @@ class PregnancyViewModel(application: Application) : AndroidViewModel(applicatio
     private val _reminderFrequency = MutableStateFlow(ReminderScheduler.getFrequency(application))
     val reminderFrequency: StateFlow<ReminderFrequency> = _reminderFrequency.asStateFlow()
 
+    private val _reminderHour = MutableStateFlow(ReminderScheduler.getHour(application))
+    val reminderHour: StateFlow<Int> = _reminderHour.asStateFlow()
+
+    private val _reminderMinute = MutableStateFlow(ReminderScheduler.getMinute(application))
+    val reminderMinute: StateFlow<Int> = _reminderMinute.asStateFlow()
+
     private val _videoExportState = MutableStateFlow<VideoExportState>(VideoExportState.Idle)
     val videoExportState: StateFlow<VideoExportState> = _videoExportState.asStateFlow()
 
@@ -117,10 +123,17 @@ class PregnancyViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun updateReminderSettings(enabled: Boolean, frequency: ReminderFrequency) {
+    fun updateReminderSettings(
+        enabled: Boolean,
+        frequency: ReminderFrequency,
+        hour: Int = _reminderHour.value,
+        minute: Int = _reminderMinute.value
+    ) {
         _reminderEnabled.value = enabled
         _reminderFrequency.value = frequency
-        ReminderScheduler.updateReminder(getApplication(), enabled, frequency)
+        _reminderHour.value = hour
+        _reminderMinute.value = minute
+        ReminderScheduler.updateReminder(getApplication(), enabled, frequency, hour, minute)
     }
 
     fun syncReminderForMode(mode: UserMode) {
@@ -129,7 +142,13 @@ class PregnancyViewModel(application: Application) : AndroidViewModel(applicatio
             androidx.work.WorkManager.getInstance(getApplication())
                 .cancelUniqueWork("pregnancy_periodic_photo_reminder")
         } else if (_reminderEnabled.value) {
-            ReminderScheduler.updateReminder(getApplication(), true, _reminderFrequency.value)
+            ReminderScheduler.updateReminder(
+                getApplication(),
+                true,
+                _reminderFrequency.value,
+                _reminderHour.value,
+                _reminderMinute.value
+            )
         }
     }
 

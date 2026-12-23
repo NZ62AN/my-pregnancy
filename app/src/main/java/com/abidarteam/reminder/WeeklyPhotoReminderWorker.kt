@@ -109,6 +109,10 @@ class WeeklyPhotoReminderWorker(
         const val PREFS_NAME = "prefs"
         const val KEY_REMINDER_ENABLED = "weekly_reminder_enabled"
         const val KEY_REMINDER_FREQUENCY = "reminder_frequency"
+        const val KEY_REMINDER_HOUR = "reminder_hour"
+        const val KEY_REMINDER_MINUTE = "reminder_minute"
+        const val DEFAULT_REMINDER_HOUR = 10
+        const val DEFAULT_REMINDER_MINUTE = 0
         const val EXTRA_OPEN_SCREEN = "extra_open_screen"
         const val SCREEN_CAMERA = "camera"
         private const val CHANNEL_ID = "pregnancy_photo_reminder_channel"

@@ -77,6 +77,11 @@ fun formatNumberLocalized(value: Int, isFarsi: Boolean): String {
     return if (isFarsi) toPersianNumbers(value.toString()) else value.toString()
 }
 
+fun formatTimeLocalized(hour: Int, minute: Int, isFarsi: Boolean): String {
+    val raw = String.format(java.util.Locale.US, "%02d:%02d", hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+    return if (isFarsi) toPersianNumbers(raw) else raw
+}
+
 data class BabyAge(
     val years: Int,
     val months: Int,
@@ -209,6 +214,8 @@ data class AppStrings(
     val reminderDaily: String,
     val reminderWeekly: String,
     val reminderMonthly: String,
+    val reminderTimeLabel: String,
+    val reminderTimeTitle: String,
     val reminderNotificationTitle: String,
     val reminderNotificationBody: String,
     val notificationPermissionDeniedToast: String,
@@ -333,6 +340,8 @@ val PersianStrings = AppStrings(
     reminderDaily = "روزانه",
     reminderWeekly = "هفتگی",
     reminderMonthly = "ماهانه",
+    reminderTimeLabel = "ساعت یادآور",
+    reminderTimeTitle = "انتخاب ساعت یادآور",
     reminderNotificationTitle = "وقت ثبت عکس رشد کوچولو! 👶",
     reminderNotificationBody = "لحظه‌های شیرین بزرگ شدن فرزندت رو ثبت کن تا تایم‌لپس رشدش کامل‌تر بشه.",
     notificationPermissionDeniedToast = "برای دریافت یادآور، دسترسی اعلان را فعال کنید",
@@ -446,6 +455,8 @@ val EnglishStrings = AppStrings(
     reminderDaily = "Daily",
     reminderWeekly = "Weekly",
     reminderMonthly = "Monthly",
+    reminderTimeLabel = "Reminder time",
+    reminderTimeTitle = "Select Reminder Time",
     reminderNotificationTitle = "Time for a Baby Growth Photo! 👶",
     reminderNotificationBody = "Capture today's milestone to keep your baby's growth time-lapse complete.",
     notificationPermissionDeniedToast = "Enable notification permission to receive reminders",

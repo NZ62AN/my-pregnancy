@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +53,7 @@ import androidx.core.content.ContextCompat
 import com.abidarteam.reminder.ReminderFrequency
 import com.abidarteam.ui.AppStrings
 import com.abidarteam.ui.UserMode
+import com.abidarteam.ui.formatTimeLocalized
 import com.abidarteam.ui.theme.BabyTeal
 import com.abidarteam.ui.theme.HotPink
 import com.abidarteam.ui.theme.LocalAppPalette
@@ -56,29 +62,33 @@ import com.abidarteam.ui.theme.LocalAppPalette
 fun ReminderConfigSection(
     reminderEnabled: Boolean,
     reminderFrequency: ReminderFrequency,
-    onReminderChanged: (enabled: Boolean, frequency: ReminderFrequency) -> Unit,
+    reminderHour: Int,
+    reminderMinute: Int,
+    onReminderChanged: (enabled: Boolean, frequency: ReminderFrequency, hour: Int, minute: Int) -> Unit,
     strings: AppStrings,
+    isFarsi: Boolean,
     fontFamily: FontFamily,
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
     val context = LocalContext.current
     val palette = LocalAppPalette.current
+    var showTimePicker by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            onReminderChanged(true, reminderFrequency)
+            onReminderChanged(true, reminderFrequency, reminderHour, reminderMinute)
         } else {
-            onReminderChanged(false, reminderFrequency)
+            onReminderChanged(false, reminderFrequency, reminderHour, reminderMinute)
             Toast.makeText(context, strings.notificationPermissionDeniedToast, Toast.LENGTH_SHORT).show()
         }
     }
 
     fun handleToggle(desiredEnabled: Boolean) {
         if (!desiredEnabled) {
-            onReminderChanged(false, reminderFrequency)
+            onReminderChanged(false, reminderFrequency, reminderHour, reminderMinute)
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -87,13 +97,29 @@ fun ReminderConfigSection(
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
             if (hasPermission) {
-                onReminderChanged(true, reminderFrequency)
+                onReminderChanged(true, reminderFrequency, reminderHour, reminderMinute)
             } else {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            onReminderChanged(true, reminderFrequency)
+            onReminderChanged(true, reminderFrequency, reminderHour, reminderMinute)
         }
+    }
+
+    if (showTimePicker) {
+        ModernTimePickerDialog(
+            initialHour = reminderHour,
+            initialMinute = reminderMinute,
+            title = strings.reminderTimeTitle,
+            isFarsi = isFarsi,
+            strings = strings,
+            fontFamily = fontFamily,
+            onTimeSelected = { newHour, newMinute ->
+                showTimePicker = false
+                onReminderChanged(reminderEnabled, reminderFrequency, newHour, newMinute)
+            },
+            onDismiss = { showTimePicker = false }
+        )
     }
 
     Surface(
@@ -169,7 +195,7 @@ fun ReminderConfigSection(
                     Surface(
                         onClick = {
                             if (reminderEnabled) {
-                                onReminderChanged(true, cadence)
+                                onReminderChanged(true, cadence, reminderHour, reminderMinute)
                             } else {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                     ContextCompat.checkSelfPermission(
@@ -177,10 +203,10 @@ fun ReminderConfigSection(
                                         Manifest.permission.POST_NOTIFICATIONS
                                     ) != PackageManager.PERMISSION_GRANTED
                                 ) {
-                                    onReminderChanged(false, cadence)
+                                    onReminderChanged(false, cadence, reminderHour, reminderMinute)
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
-                                    onReminderChanged(true, cadence)
+                                    onReminderChanged(true, cadence, reminderHour, reminderMinute)
                                 }
                             }
                         },
@@ -216,6 +242,55 @@ fun ReminderConfigSection(
                     }
                 }
             }
+
+            // Reminder time selector row opening the 24h analog clock dialog
+            Surface(
+                onClick = { showTimePicker = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("btn_reminder_time_picker"),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.25f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = strings.reminderTimeLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF333333),
+                            fontFamily = fontFamily
+                        )
+                    }
+
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = formatTimeLocalized(reminderHour, reminderMinute, isFarsi),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary,
+                            fontFamily = fontFamily
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -227,10 +302,12 @@ fun SettingsDialog(
     calendarTypeSetting: String,
     reminderEnabled: Boolean,
     reminderFrequency: ReminderFrequency,
+    reminderHour: Int,
+    reminderMinute: Int,
     onModeSelected: (UserMode) -> Unit,
     onLanguageSelected: (String) -> Unit,
     onCalendarSelected: (String) -> Unit,
-    onReminderChanged: (Boolean, ReminderFrequency) -> Unit,
+    onReminderChanged: (Boolean, ReminderFrequency, Int, Int) -> Unit,
     onDismiss: () -> Unit,
     strings: AppStrings,
     isFarsi: Boolean,
@@ -451,8 +528,11 @@ fun SettingsDialog(
                     ReminderConfigSection(
                         reminderEnabled = reminderEnabled,
                         reminderFrequency = reminderFrequency,
+                        reminderHour = reminderHour,
+                        reminderMinute = reminderMinute,
                         onReminderChanged = onReminderChanged,
                         strings = strings,
+                        isFarsi = isFarsi,
                         fontFamily = fontFamily,
                         compact = true
                     )

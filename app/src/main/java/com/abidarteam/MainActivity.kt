@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
@@ -64,7 +63,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -99,14 +97,12 @@ import com.abidarteam.ui.theme.BabyPalette
 import com.abidarteam.ui.theme.LocalAppPalette
 import com.abidarteam.ui.theme.MyApplicationTheme
 import com.abidarteam.ui.theme.PregnancyPalette
-import com.abidarteam.ui.theme.TelegramBlue
+import com.abidarteam.ui.components.ModernDatePickerDialog
 import com.abidarteam.ui.theme.TrackGrey
 import com.abidarteam.ui.toPersianNumbers
-import com.faridsolgi.persiandatepicker.PersianDatePickerDialog
 import org.joda.time.Days
 import org.joda.time.LocalDate
 import java.util.Calendar
-import kotlin.math.roundToInt
 
 enum class AppRoute {
     HOME,
@@ -379,6 +375,8 @@ fun PregnancyTrackerApp(
     val latestFrame by viewModel.latestFrame.collectAsStateWithLifecycle()
     val reminderEnabled by viewModel.reminderEnabled.collectAsStateWithLifecycle()
     val reminderFrequency by viewModel.reminderFrequency.collectAsStateWithLifecycle()
+    val reminderHour by viewModel.reminderHour.collectAsStateWithLifecycle()
+    val reminderMinute by viewModel.reminderMinute.collectAsStateWithLifecycle()
     val videoExportState by viewModel.videoExportState.collectAsStateWithLifecycle()
 
     val layoutDirection = if (isFarsi) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -494,6 +492,8 @@ fun PregnancyTrackerApp(
                     calendarTypeSetting = calendarTypeSetting,
                     reminderEnabled = reminderEnabled,
                     reminderFrequency = reminderFrequency,
+                    reminderHour = reminderHour,
+                    reminderMinute = reminderMinute,
                     onModeSelected = { chosenMode ->
                         if (chosenMode != activeMode) {
                             applyUserMode(chosenMode, isInitialSelection = false)
@@ -507,8 +507,8 @@ fun PregnancyTrackerApp(
                         calendarTypeSetting = cal
                         pref.edit().putString("calendar_type", cal).apply()
                     },
-                    onReminderChanged = { enabled, cadence ->
-                        viewModel.updateReminderSettings(enabled, cadence)
+                    onReminderChanged = { enabled, cadence, hour, minute ->
+                        viewModel.updateReminderSettings(enabled, cadence, hour, minute)
                     },
                     onDismiss = { showSettingsDialog = false },
                     strings = strings,
@@ -564,12 +564,14 @@ fun PregnancyTrackerApp(
                         babyBirthGd = babyGd,
                         reminderEnabled = reminderEnabled,
                         reminderFrequency = reminderFrequency,
+                        reminderHour = reminderHour,
+                        reminderMinute = reminderMinute,
                         isJalali = isJalali,
                         isFarsi = isFarsi,
                         strings = strings,
                         fontFamily = currentFontFamily,
-                        onReminderChanged = { enabled, cadence ->
-                            viewModel.updateReminderSettings(enabled, cadence)
+                        onReminderChanged = { enabled, cadence, hour, minute ->
+                            viewModel.updateReminderSettings(enabled, cadence, hour, minute)
                         },
                         onOpenCamera = { navigateTo(AppRoute.CAMERA) },
                         onImportGalleryUri = { uri ->
@@ -757,51 +759,47 @@ private fun HomeScreenContent(
     val displayPrimaryDateText = formatLocalizedDate(primaryGy, primaryGm, primaryGd, isJalali, isFarsi)
     val displayCurrentDateText = formatLocalizedDate(currentGy, currentGm, currentGd, isJalali, isFarsi)
 
-    fun openPrimaryDatePicker() {
-        if (isJalali) {
-            try {
-                val initialPersian = JalaliCalendar.gregorianToJalali(primaryGy, primaryGm, primaryGd)
-                PersianDatePickerDialog(context)
-                    .setTitle(primaryDateTitle)
-                    .setInitialDate(initialPersian.year, initialPersian.month, initialPersian.day)
-                    .setPositiveButtonString(strings.confirm)
-                    .setNegativeButton(strings.cancel)
-                    .setTodayButton(strings.today)
-                    .setTodayButtonVisible(true)
-                    .setEnglish(!isFarsi)
-                    .setListener(object : PersianDatePickerDialog.Listener {
-                        override fun onDateSelected(date: com.faridsolgi.persiandatepicker.PersianDate) {
-                            val cal = JalaliCalendar.jalaliToGregorian(date.year, date.month, date.day)
-                            onPrimaryDateUpdated(
-                                cal.get(Calendar.YEAR),
-                                cal.get(Calendar.MONTH) + 1,
-                                cal.get(Calendar.DAY_OF_MONTH)
-                            )
-                        }
+    var showPrimaryDatePicker by remember { mutableStateOf(false) }
+    var showCurrentDatePicker by remember { mutableStateOf(false) }
 
-                        override fun onDismissed() {}
-                    })
-                    .show()
-            } catch (e: Exception) {
-                Log.e("MainActivity", "DatePicker open error", e)
-            }
-        } else {
-            android.app.DatePickerDialog(
-                context,
-                { _, year, month, day ->
-                    onPrimaryDateUpdated(year, month + 1, day)
-                },
-                primaryGy,
-                primaryGm - 1,
-                primaryGd
-            ).show()
-        }
+    if (showPrimaryDatePicker) {
+        ModernDatePickerDialog(
+            initialGy = primaryGy,
+            initialGm = primaryGm,
+            initialGd = primaryGd,
+            isJalali = isJalali,
+            isFarsi = isFarsi,
+            strings = strings,
+            fontFamily = fontFamily,
+            onDateSelected = { gy, gm, gd ->
+                showPrimaryDatePicker = false
+                onPrimaryDateUpdated(gy, gm, gd)
+            },
+            onDismiss = { showPrimaryDatePicker = false }
+        )
+    }
+
+    if (showCurrentDatePicker) {
+        ModernDatePickerDialog(
+            initialGy = currentGy,
+            initialGm = currentGm,
+            initialGd = currentGd,
+            isJalali = isJalali,
+            isFarsi = isFarsi,
+            strings = strings,
+            fontFamily = fontFamily,
+            onDateSelected = { gy, gm, gd ->
+                showCurrentDatePicker = false
+                onCurrentDateUpdated(gy, gm, gd)
+            },
+            onDismiss = { showCurrentDatePicker = false }
+        )
     }
 
     LaunchedEffect(autoOpenPrimaryDatePicker) {
         if (autoOpenPrimaryDatePicker) {
             onAutoOpenConsumed()
-            openPrimaryDatePicker()
+            showPrimaryDatePicker = true
         }
     }
 
@@ -867,7 +865,7 @@ private fun HomeScreenContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { openPrimaryDatePicker() }
+                .clickable { showPrimaryDatePicker = true }
                 .padding(horizontal = 24.dp, vertical = 12.dp)
                 .testTag("btn_pick_date"),
             verticalAlignment = Alignment.CenterVertically
@@ -905,46 +903,7 @@ private fun HomeScreenContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    if (isJalali) {
-                        try {
-                            val currentPersian = JalaliCalendar.gregorianToJalali(currentGy, currentGm, currentGd)
-                            PersianDatePickerDialog(context)
-                                .setTitle(strings.currentDateTitle)
-                                .setInitialDate(currentPersian.year, currentPersian.month, currentPersian.day)
-                                .setPositiveButtonString(strings.confirm)
-                                .setNegativeButton(strings.cancel)
-                                .setTodayButton(strings.today)
-                                .setTodayButtonVisible(true)
-                                .setEnglish(!isFarsi)
-                                .setListener(object : PersianDatePickerDialog.Listener {
-                                    override fun onDateSelected(date: com.faridsolgi.persiandatepicker.PersianDate) {
-                                        val cal = JalaliCalendar.jalaliToGregorian(date.year, date.month, date.day)
-                                        onCurrentDateUpdated(
-                                            cal.get(Calendar.YEAR),
-                                            cal.get(Calendar.MONTH) + 1,
-                                            cal.get(Calendar.DAY_OF_MONTH)
-                                        )
-                                    }
-
-                                    override fun onDismissed() {}
-                                })
-                                .show()
-                        } catch (e: Exception) {
-                            Log.e("MainActivity", "DatePicker open error", e)
-                        }
-                    } else {
-                        android.app.DatePickerDialog(
-                            context,
-                            { _, year, month, day ->
-                                onCurrentDateUpdated(year, month + 1, day)
-                            },
-                            currentGy,
-                            currentGm - 1,
-                            currentGd
-                        ).show()
-                    }
-                }
+                .clickable { showCurrentDatePicker = true }
                 .padding(horizontal = 24.dp, vertical = 12.dp)
                 .testTag("btn_pick_current_date"),
             verticalAlignment = Alignment.CenterVertically
@@ -998,43 +957,10 @@ private fun HomeScreenContent(
             fontFamily = fontFamily
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
-
-        // 5. Progress Bar (280-day pregnancy OR baby's year milestone progress)
-        val barProgress = if (isBabyMode) babyAge.progressFraction else pregnancyProgress
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp)
-                .height(18.dp)
-                .background(TrackGrey, shape = RoundedCornerShape(9.dp))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(barProgress)
-                    .fillMaxHeight()
-                    .background(palette.primary, shape = RoundedCornerShape(9.dp))
-            )
-        }
-
         if (isBabyMode) {
-            Spacer(modifier = Modifier.height(8.dp))
-            val pct = (babyAge.progressFraction * 100f).roundToInt()
-            Text(
-                text = strings.babyYearProgressFormat(babyAge.currentYearNumber, pct),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = palette.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                fontFamily = fontFamily
-            )
+            Spacer(modifier = Modifier.height(28.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // 6. Baby Mode ONLY: Time-Lapse & Photo Album action row
+            // 5. Baby Mode ONLY: Time-Lapse & Photo Album action row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1104,6 +1030,24 @@ private fun HomeScreenContent(
 
             Spacer(modifier = Modifier.height(28.dp))
         } else {
+            Spacer(modifier = Modifier.height(22.dp))
+
+            // 5. Progress Bar (280-day pregnancy)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp)
+                    .height(18.dp)
+                    .background(TrackGrey, shape = RoundedCornerShape(9.dp))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(pregnancyProgress)
+                        .fillMaxHeight()
+                        .background(palette.primary, shape = RoundedCornerShape(9.dp))
+                )
+            }
+
             Spacer(modifier = Modifier.height(36.dp))
         }
 
@@ -1116,7 +1060,6 @@ private fun HomeScreenContent(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(TelegramBlue, shape = CircleShape)
                     .clickable {
                         try {
                             val intent = Intent(
@@ -1131,13 +1074,10 @@ private fun HomeScreenContent(
                     .testTag("btn_telegram"),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
+                Image(
+                    painter = painterResource(id = R.drawable.ic_telegram),
                     contentDescription = "Telegram Link",
-                    modifier = Modifier
-                        .size(28.dp)
-                        .graphicsLayer(rotationZ = -35f),
-                    tint = Color.White
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
