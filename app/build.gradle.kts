@@ -16,7 +16,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.pregnancy.kxmpzq"
+    applicationId = "com.abidarteam.pregnancy"
     minSdk = 24
     targetSdk = 36
     versionCode = 29
