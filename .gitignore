@@ -1,6 +1,7 @@
 *.iml
 .gradle
 .kotlin
+.vscode
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -16,5 +17,4 @@
 local.properties
 .env
 debug.keystore
-.aistudio
 signed.jks

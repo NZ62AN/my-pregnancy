@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "my-pregnancy"
+rootProject.name = "My Pregnancy"
 
 include(":app")
