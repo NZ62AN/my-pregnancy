@@ -230,7 +230,24 @@ data class AppStrings(
     val exportingVideoFormat: (Int, Int) -> String,
     val videoSavedToast: String,
     val videoExportErrorToast: String,
-    val videoNoFramesError: String
+    val videoNoFramesError: String,
+    // Bottom Navigation & Hiddify-style Home / Settings
+    val navHome: String,
+    val navSettings: String,
+    val quickActionsLabel: String,
+    val resetToToday: String,
+    val resetToTodaySuccess: String,
+    val telegramChannelTitle: String,
+    val telegramChannelSubtitle: String,
+    val aboutTitle: String,
+    val aboutDescription: String,
+    val versionLabel: String,
+    val reminderEnabledShort: String,
+    val reminderDisabledShort: String,
+    val changeDateHint: String,
+    val pregnancyAgeLabel: String,
+    val babyAgeLabel: String,
+    val rateSubtitle: String
 ) {
     fun cadenceLabel(frequency: ReminderFrequency): String = when (frequency) {
         ReminderFrequency.DAILY -> reminderDaily
@@ -355,7 +372,23 @@ val PersianStrings = AppStrings(
     exportingVideoFormat = { cur, total -> toPersianNumbers("در حال ساخت ویدئو ($cur از $total)...") },
     videoSavedToast = "ویدئو با موفقیت ذخیره شد",
     videoExportErrorToast = "خطا در ساخت ویدئو",
-    videoNoFramesError = "حداقل یک عکس برای ساخت ویدئو نیاز است"
+    videoNoFramesError = "حداقل یک عکس برای ساخت ویدئو نیاز است",
+    navHome = "خانه",
+    navSettings = "تنظیمات",
+    quickActionsLabel = "دسترسی سریع",
+    resetToToday = "بازگشت به امروز",
+    resetToTodaySuccess = "تاریخ روز جاری به امروز تغییر یافت",
+    telegramChannelTitle = "کانال تلگرام",
+    telegramChannelSubtitle = "مطالب مفید و اطلاع از آپدیت‌ها",
+    aboutTitle = "درباره برنامه",
+    aboutDescription = "همراه ساده و دقیق برای محاسبه هفته و روز بارداری، سن کودک، آلبوم رشد و ساخت فیلم رشد کودک با پشتیبانی از تقویم شمسی و میلادی.",
+    versionLabel = "نسخه",
+    reminderEnabledShort = "فعال",
+    reminderDisabledShort = "غیرفعال",
+    changeDateHint = "برای تغییر تاریخ لمس کنید",
+    pregnancyAgeLabel = "سن بارداری",
+    babyAgeLabel = "سن کودک",
+    rateSubtitle = "حمایت در کافه‌بازار و مایکت"
 )
 
 val EnglishStrings = AppStrings(
@@ -470,5 +503,21 @@ val EnglishStrings = AppStrings(
     exportingVideoFormat = { cur, total -> "Rendering video ($cur / $total)..." },
     videoSavedToast = "Video saved successfully",
     videoExportErrorToast = "Failed to render video",
-    videoNoFramesError = "At least one frame is needed to export video"
+    videoNoFramesError = "At least one frame is needed to export video",
+    navHome = "Home",
+    navSettings = "Settings",
+    quickActionsLabel = "Quick actions",
+    resetToToday = "Reset to today",
+    resetToTodaySuccess = "Current date reset to today",
+    telegramChannelTitle = "Telegram Channel",
+    telegramChannelSubtitle = "Follow updates and parenting tips",
+    aboutTitle = "About",
+    aboutDescription = "A calm and accurate companion for tracking pregnancy weeks, baby's age, growth photo album, and growth movies with Solar Hijri & Gregorian calendars.",
+    versionLabel = "Version",
+    reminderEnabledShort = "On",
+    reminderDisabledShort = "Off",
+    changeDateHint = "Tap to change date",
+    pregnancyAgeLabel = "Pregnancy age",
+    babyAgeLabel = "Baby's age",
+    rateSubtitle = "Support us on Cafe Bazaar & Myket"
 )
