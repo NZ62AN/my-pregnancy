@@ -29,23 +29,25 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChildFriendly
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,13 +57,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.abidarteam.BuildConfig
 import com.abidarteam.R
 import com.abidarteam.reminder.ReminderFrequency
@@ -76,12 +82,29 @@ import com.abidarteam.ui.toPersianNumbers
 
 private const val SETTINGS_TELEGRAM_URL = "https://telegram.me/bUser_pregnancy/"
 
+private val FONT_SCALE_PRESETS = listOf(0.90f, 1.00f, 1.08f, 1.16f)
+
+private fun fontScaleLabel(scale: Float, strings: AppStrings): String {
+    val idx = closestFontScaleIndex(scale)
+    return when (idx) {
+        0 -> strings.fontSizeSmall
+        1 -> strings.fontSizeNormal
+        2 -> strings.fontSizeMediumLarge
+        else -> strings.fontSizeLarge
+    }
+}
+
+private fun closestFontScaleIndex(scale: Float): Int {
+    return FONT_SCALE_PRESETS.indices.minByOrNull { abs(FONT_SCALE_PRESETS[it] - scale) } ?: 1
+}
+
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     userMode: UserMode,
     languageSetting: String,
     calendarTypeSetting: String,
+    fontScale: Float,
     reminderEnabled: Boolean,
     reminderFrequency: ReminderFrequency,
     reminderHour: Int,
@@ -89,6 +112,7 @@ fun SettingsScreen(
     onModeSelected: (UserMode) -> Unit,
     onLanguageSelected: (String) -> Unit,
     onCalendarSelected: (String) -> Unit,
+    onFontScaleSelected: (Float) -> Unit,
     onReminderChanged: (Boolean, ReminderFrequency, Int, Int) -> Unit,
     onOpenRating: () -> Unit,
     strings: AppStrings,
@@ -101,10 +125,10 @@ fun SettingsScreen(
         if (isFarsi) toPersianNumbers(BuildConfig.VERSION_NAME) else BuildConfig.VERSION_NAME
     }
 
-    var showOverflowMenu by remember { mutableStateOf(false) }
     var showModeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showCalendarDialog by remember { mutableStateOf(false) }
+    var showFontSizeDialog by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
 
@@ -178,6 +202,22 @@ fun SettingsScreen(
                 }
             ),
             onDismiss = { showCalendarDialog = false }
+        )
+    }
+
+    if (showFontSizeDialog) {
+        FontSizePickerDialog(
+            initialScale = fontScale,
+            accentColor = palette.primary,
+            softSurface = palette.softSurface,
+            strings = strings,
+            isFarsi = isFarsi,
+            fontFamily = fontFamily,
+            onConfirm = { chosenScale ->
+                showFontSizeDialog = false
+                onFontScaleSelected(chosenScale)
+            },
+            onDismiss = { showFontSizeDialog = false }
         )
     }
 
@@ -303,59 +343,17 @@ fun SettingsScreen(
                 .fillMaxWidth()
                 .height(64.dp)
                 .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = strings.settingsTitle,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF1B2424),
-                fontFamily = fontFamily
+                fontFamily = fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            Box {
-                IconButton(
-                    onClick = { showOverflowMenu = true },
-                    modifier = Modifier.testTag("btn_settings_more")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = strings.aboutTitle,
-                        tint = Color(0xFF3E4A4A)
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = showOverflowMenu,
-                    onDismissRequest = { showOverflowMenu = false }
-                ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = strings.rateDialogTitle,
-                                fontFamily = fontFamily
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onOpenRating()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = strings.aboutTitle,
-                                fontFamily = fontFamily
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            showAboutDialog = true
-                        }
-                    )
-                }
-            }
         }
 
         Column(
@@ -411,6 +409,22 @@ fun SettingsScreen(
                 fontFamily = fontFamily,
                 onClick = { showCalendarDialog = true },
                 testTag = "settings_row_calendar"
+            )
+
+            SettingsListRow(
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.FormatSize,
+                        contentDescription = null,
+                        tint = Color(0xFF424E4E),
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                title = strings.fontSizeLabel,
+                subtitle = fontScaleLabel(fontScale, strings),
+                fontFamily = fontFamily,
+                onClick = { showFontSizeDialog = true },
+                testTag = "settings_row_font_size"
             )
 
             // Photo Reminder ONLY appears in Baby Mode (hidden in Pregnancy Mode)
@@ -629,3 +643,194 @@ private fun OptionPickerDialog(
         }
     )
 }
+
+@Composable
+private fun FontSizePickerDialog(
+    initialScale: Float,
+    accentColor: Color,
+    softSurface: Color,
+    strings: AppStrings,
+    isFarsi: Boolean,
+    fontFamily: FontFamily,
+    onConfirm: (Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedIndex by remember(initialScale) {
+        mutableIntStateOf(closestFontScaleIndex(initialScale))
+    }
+    val selectedScale = FONT_SCALE_PRESETS[selectedIndex]
+    val baseDensity = LocalDensity.current
+    val currentRatio = if (initialScale > 0f) baseDensity.fontScale / initialScale else 1f
+    val previewFontScale = (currentRatio * selectedScale).coerceIn(0.85f, 1.25f)
+    val previewDensity = remember(baseDensity.density, previewFontScale) {
+        Density(density = baseDensity.density, fontScale = previewFontScale)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Text(
+                text = strings.fontSizeDialogTitle,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF1B2424),
+                fontFamily = fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Live preview card at the chosen (clamped) font scale
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = softSurface,
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
+                ) {
+                    CompositionLocalProvider(LocalDensity provides previewDensity) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = strings.fontSizePreviewTitle,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1B2424),
+                                fontFamily = fontFamily,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = strings.fontSizePreviewBody,
+                                fontSize = 13.sp,
+                                color = Color(0xFF4A5555),
+                                fontFamily = fontFamily,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                // Active preset badge
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = accentColor.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = fontScaleLabel(selectedScale, strings),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor,
+                        fontFamily = fontFamily,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Step slider with A- / A+ accessible buttons (48.dp touch targets)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (selectedIndex > 0) selectedIndex--
+                        },
+                        enabled = selectedIndex > 0,
+                        modifier = Modifier.testTag("btn_font_size_decrease")
+                    ) {
+                        Text(
+                            text = if (isFarsi) "آ" else "A",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selectedIndex > 0) Color(0xFF1B2424) else Color(0xFFB4BCBC),
+                            fontFamily = fontFamily
+                        )
+                    }
+
+                    Slider(
+                        value = selectedIndex.toFloat(),
+                        onValueChange = { raw ->
+                            selectedIndex = raw.roundToInt().coerceIn(0, FONT_SCALE_PRESETS.lastIndex)
+                        },
+                        valueRange = 0f..FONT_SCALE_PRESETS.lastIndex.toFloat(),
+                        steps = FONT_SCALE_PRESETS.size - 2,
+                        colors = SliderDefaults.colors(
+                            thumbColor = accentColor,
+                            activeTrackColor = accentColor,
+                            inactiveTrackColor = accentColor.copy(alpha = 0.2f),
+                            activeTickColor = Color.White,
+                            inactiveTickColor = accentColor.copy(alpha = 0.45f)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("slider_font_size")
+                    )
+
+                    IconButton(
+                        onClick = {
+                            if (selectedIndex < FONT_SCALE_PRESETS.lastIndex) selectedIndex++
+                        },
+                        enabled = selectedIndex < FONT_SCALE_PRESETS.lastIndex,
+                        modifier = Modifier.testTag("btn_font_size_increase")
+                    ) {
+                        Text(
+                            text = if (isFarsi) "آ" else "A",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selectedIndex < FONT_SCALE_PRESETS.lastIndex) Color(0xFF1B2424) else Color(0xFFB4BCBC),
+                            fontFamily = fontFamily
+                        )
+                    }
+                }
+
+                Text(
+                    text = strings.fontSizeLimitHint,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = Color(0xFF6B7777),
+                    fontFamily = fontFamily
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(selectedScale) },
+                modifier = Modifier.testTag("btn_font_size_confirm")
+            ) {
+                Text(
+                    text = strings.confirm,
+                    color = accentColor,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = fontFamily
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("btn_font_size_cancel")
+            ) {
+                Text(
+                    text = strings.cancel,
+                    color = Color(0xFF6B7777),
+                    fontFamily = fontFamily
+                )
+            }
+        }
+    )
+}
+

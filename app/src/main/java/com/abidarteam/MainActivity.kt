@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -140,6 +144,9 @@ fun PregnancyTrackerApp(
 
     var languageSetting by remember { mutableStateOf(pref.getString("language", "fa") ?: "fa") }
     var calendarTypeSetting by remember { mutableStateOf(pref.getString("calendar_type", "jalali") ?: "jalali") }
+    var fontScaleSetting by remember {
+        mutableFloatStateOf(pref.getFloat("font_scale", 1.0f).coerceIn(0.90f, 1.16f))
+    }
     var userMode by remember { mutableStateOf(UserMode.fromPref(pref.getString(UserMode.KEY_USER_MODE, null))) }
     var promptBabyBirthDatePicker by remember { mutableStateOf(false) }
 
@@ -289,11 +296,18 @@ fun PregnancyTrackerApp(
         }
     }
 
+    val baseDensity = LocalDensity.current
+    val effectiveFontScale = (baseDensity.fontScale * fontScaleSetting).coerceIn(0.85f, 1.25f)
+    val scaledDensity = remember(baseDensity.density, effectiveFontScale) {
+        Density(density = baseDensity.density, fontScale = effectiveFontScale)
+    }
+
     // First-launch Mode Selection Screen
     val activeMode = userMode
     if (activeMode == null) {
         CompositionLocalProvider(
             LocalLayoutDirection provides layoutDirection,
+            LocalDensity provides scaledDensity,
             LocalAppPalette provides PregnancyPalette
         ) {
             MaterialTheme(typography = customTypography) {
@@ -355,6 +369,7 @@ fun PregnancyTrackerApp(
 
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDirection,
+        LocalDensity provides scaledDensity,
         LocalAppPalette provides activePalette
     ) {
         MaterialTheme(typography = customTypography) {
@@ -375,7 +390,8 @@ fun PregnancyTrackerApp(
                 )
             }
 
-            when (if (activeMode == UserMode.BABY) currentRoute else AppRoute.HOME) {
+            val effectiveRoute = if (activeMode == UserMode.BABY) currentRoute else AppRoute.HOME
+            when (effectiveRoute) {
                 AppRoute.CAMERA -> {
                     GhostCameraScreen(
                         latestFrame = latestFrame,
@@ -414,65 +430,6 @@ fun PregnancyTrackerApp(
                     )
                 }
 
-                AppRoute.ALBUM -> {
-                    AlbumScreen(
-                        frames = frames,
-                        babyBirthGy = babyGy,
-                        babyBirthGm = babyGm,
-                        babyBirthGd = babyGd,
-                        reminderEnabled = reminderEnabled,
-                        reminderFrequency = reminderFrequency,
-                        reminderHour = reminderHour,
-                        reminderMinute = reminderMinute,
-                        isJalali = isJalali,
-                        isFarsi = isFarsi,
-                        strings = strings,
-                        fontFamily = currentFontFamily,
-                        onReminderChanged = { enabled, cadence, hour, minute ->
-                            viewModel.updateReminderSettings(enabled, cadence, hour, minute)
-                        },
-                        onOpenCamera = { navigateTo(AppRoute.CAMERA) },
-                        onImportGalleryUri = { uri ->
-                            viewModel.importGalleryPhoto(
-                                sourceUri = uri,
-                                birthGy = babyGy,
-                                birthGm = babyGm,
-                                birthGd = babyGd,
-                                captureGy = currentGy,
-                                captureGm = currentGm,
-                                captureGd = currentGd
-                            ) { result ->
-                                Toast.makeText(
-                                    context,
-                                    if (result.isSuccess) strings.photoImportedToast else strings.photoImportErrorToast,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onOpenTimeLapse = { navigateTo(AppRoute.TIMELAPSE) },
-                        onUpdateNote = { frame, newNote ->
-                            viewModel.updateFrameNote(frame, newNote) {
-                                Toast.makeText(context, strings.noteUpdatedToast, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        onExportToGallery = { frame ->
-                            viewModel.exportFrameToGallery(frame) { result ->
-                                Toast.makeText(
-                                    context,
-                                    if (result.isSuccess) strings.savedToGalleryToast else strings.exportGalleryErrorToast,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onDeleteFrame = { frame ->
-                            viewModel.deleteFrame(frame) {
-                                Toast.makeText(context, strings.frameDeletedToast, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        onBack = { popBack() }
-                    )
-                }
-
                 AppRoute.TIMELAPSE -> {
                     TimeLapsePlayerScreen(
                         frames = frames,
@@ -505,7 +462,10 @@ fun PregnancyTrackerApp(
                     )
                 }
 
-                AppRoute.HOME -> {
+                AppRoute.HOME, AppRoute.ALBUM -> {
+                    val isHomeActive = effectiveRoute == AppRoute.ALBUM || selectedTab == MainTab.HOME
+                    val isSettingsActive = effectiveRoute == AppRoute.HOME && selectedTab == MainTab.SETTINGS
+
                     Scaffold(
                         modifier = modifier.fillMaxSize(),
                         containerColor = Color.White,
@@ -525,12 +485,18 @@ fun PregnancyTrackerApp(
                                 )
 
                                 NavigationBarItem(
-                                    selected = selectedTab == MainTab.HOME,
-                                    onClick = { selectedTab = MainTab.HOME },
+                                    selected = isHomeActive,
+                                    onClick = {
+                                        if (effectiveRoute == AppRoute.ALBUM) {
+                                            backStack.clear()
+                                            backStack.add(AppRoute.HOME)
+                                        }
+                                        selectedTab = MainTab.HOME
+                                    },
                                     modifier = Modifier.testTag("nav_tab_home"),
                                     icon = {
                                         Icon(
-                                            imageVector = if (selectedTab == MainTab.HOME) {
+                                            imageVector = if (isHomeActive) {
                                                 Icons.Filled.Home
                                             } else {
                                                 Icons.Outlined.Home
@@ -542,23 +508,31 @@ fun PregnancyTrackerApp(
                                         Text(
                                             text = strings.navHome,
                                             fontFamily = currentFontFamily,
-                                            fontWeight = if (selectedTab == MainTab.HOME) {
+                                            fontWeight = if (isHomeActive) {
                                                 FontWeight.Bold
                                             } else {
                                                 FontWeight.Medium
-                                            }
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     colors = navItemColors
                                 )
 
                                 NavigationBarItem(
-                                    selected = selectedTab == MainTab.SETTINGS,
-                                    onClick = { selectedTab = MainTab.SETTINGS },
+                                    selected = isSettingsActive,
+                                    onClick = {
+                                        if (effectiveRoute == AppRoute.ALBUM) {
+                                            backStack.clear()
+                                            backStack.add(AppRoute.HOME)
+                                        }
+                                        selectedTab = MainTab.SETTINGS
+                                    },
                                     modifier = Modifier.testTag("nav_tab_settings"),
                                     icon = {
                                         Icon(
-                                            imageVector = if (selectedTab == MainTab.SETTINGS) {
+                                            imageVector = if (isSettingsActive) {
                                                 Icons.Filled.Settings
                                             } else {
                                                 Icons.Outlined.Settings
@@ -570,11 +544,13 @@ fun PregnancyTrackerApp(
                                         Text(
                                             text = strings.navSettings,
                                             fontFamily = currentFontFamily,
-                                            fontWeight = if (selectedTab == MainTab.SETTINGS) {
+                                            fontWeight = if (isSettingsActive) {
                                                 FontWeight.Bold
                                             } else {
                                                 FontWeight.Medium
-                                            }
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     colors = navItemColors
@@ -587,11 +563,69 @@ fun PregnancyTrackerApp(
                                 .fillMaxSize()
                                 .padding(innerPadding)
                         ) {
-                            AnimatedContent(
-                                targetState = selectedTab,
-                                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                label = "main_tab_transition"
-                            ) { tab ->
+                            if (effectiveRoute == AppRoute.ALBUM) {
+                                AlbumScreen(
+                                    frames = frames,
+                                    babyBirthGy = babyGy,
+                                    babyBirthGm = babyGm,
+                                    babyBirthGd = babyGd,
+                                    reminderEnabled = reminderEnabled,
+                                    reminderFrequency = reminderFrequency,
+                                    reminderHour = reminderHour,
+                                    reminderMinute = reminderMinute,
+                                    isJalali = isJalali,
+                                    isFarsi = isFarsi,
+                                    strings = strings,
+                                    fontFamily = currentFontFamily,
+                                    onReminderChanged = { enabled, cadence, hour, minute ->
+                                        viewModel.updateReminderSettings(enabled, cadence, hour, minute)
+                                    },
+                                    onOpenCamera = { navigateTo(AppRoute.CAMERA) },
+                                    onImportGalleryUri = { uri ->
+                                        viewModel.importGalleryPhoto(
+                                            sourceUri = uri,
+                                            birthGy = babyGy,
+                                            birthGm = babyGm,
+                                            birthGd = babyGd,
+                                            captureGy = currentGy,
+                                            captureGm = currentGm,
+                                            captureGd = currentGd
+                                        ) { result ->
+                                            Toast.makeText(
+                                                context,
+                                                if (result.isSuccess) strings.photoImportedToast else strings.photoImportErrorToast,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    onOpenTimeLapse = { navigateTo(AppRoute.TIMELAPSE) },
+                                    onUpdateNote = { frame, newNote ->
+                                        viewModel.updateFrameNote(frame, newNote) {
+                                            Toast.makeText(context, strings.noteUpdatedToast, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    onExportToGallery = { frame ->
+                                        viewModel.exportFrameToGallery(frame) { result ->
+                                            Toast.makeText(
+                                                context,
+                                                if (result.isSuccess) strings.savedToGalleryToast else strings.exportGalleryErrorToast,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    onDeleteFrame = { frame ->
+                                        viewModel.deleteFrame(frame) {
+                                            Toast.makeText(context, strings.frameDeletedToast, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    onBack = { popBack() }
+                                )
+                            } else {
+                                AnimatedContent(
+                                    targetState = selectedTab,
+                                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                    label = "main_tab_transition"
+                                ) { tab ->
                                 when (tab) {
                                     MainTab.HOME -> {
                                         HiddifyHomeScreen(
@@ -670,6 +704,7 @@ fun PregnancyTrackerApp(
                                             userMode = activeMode,
                                             languageSetting = languageSetting,
                                             calendarTypeSetting = calendarTypeSetting,
+                                            fontScale = fontScaleSetting,
                                             reminderEnabled = reminderEnabled,
                                             reminderFrequency = reminderFrequency,
                                             reminderHour = reminderHour,
@@ -687,6 +722,11 @@ fun PregnancyTrackerApp(
                                                 calendarTypeSetting = cal
                                                 pref.edit().putString("calendar_type", cal).apply()
                                             },
+                                            onFontScaleSelected = { scale ->
+                                                val safeScale = scale.coerceIn(0.90f, 1.16f)
+                                                fontScaleSetting = safeScale
+                                                pref.edit().putFloat("font_scale", safeScale).apply()
+                                            },
                                             onReminderChanged = { enabled, cadence, hour, minute ->
                                                 viewModel.updateReminderSettings(enabled, cadence, hour, minute)
                                             },
@@ -696,6 +736,7 @@ fun PregnancyTrackerApp(
                                             fontFamily = currentFontFamily
                                         )
                                     }
+                                }
                                 }
                             }
                         }

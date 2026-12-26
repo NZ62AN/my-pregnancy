@@ -247,7 +247,16 @@ data class AppStrings(
     val changeDateHint: String,
     val pregnancyAgeLabel: String,
     val babyAgeLabel: String,
-    val rateSubtitle: String
+    val rateSubtitle: String,
+    val fontSizeLabel: String,
+    val fontSizeDialogTitle: String,
+    val fontSizeSmall: String,
+    val fontSizeNormal: String,
+    val fontSizeMediumLarge: String,
+    val fontSizeLarge: String,
+    val fontSizePreviewTitle: String,
+    val fontSizePreviewBody: String,
+    val fontSizeLimitHint: String
 ) {
     fun cadenceLabel(frequency: ReminderFrequency): String = when (frequency) {
         ReminderFrequency.DAILY -> reminderDaily
@@ -388,7 +397,16 @@ val PersianStrings = AppStrings(
     changeDateHint = "برای تغییر تاریخ لمس کنید",
     pregnancyAgeLabel = "سن بارداری",
     babyAgeLabel = "سن کودک",
-    rateSubtitle = "حمایت در کافه‌بازار و مایکت"
+    rateSubtitle = "حمایت در کافه‌بازار و مایکت",
+    fontSizeLabel = "اندازه فونت",
+    fontSizeDialogTitle = "تنظیم اندازه فونت",
+    fontSizeSmall = "کوچک",
+    fontSizeNormal = "معمولی",
+    fontSizeMediumLarge = "متوسط-بزرگ",
+    fontSizeLarge = "بزرگ",
+    fontSizePreviewTitle = "مادریار: بارداری و رشد کودک",
+    fontSizePreviewBody = "سن بارداری ۱۲ هفته و ۳ روز • همراه روزانه شما",
+    fontSizeLimitHint = "حداکثر اندازه طوری تنظیم شده که نوشته‌ها از کادرها بیرون نزنند."
 )
 
 val EnglishStrings = AppStrings(
@@ -519,5 +537,14 @@ val EnglishStrings = AppStrings(
     changeDateHint = "Tap to change date",
     pregnancyAgeLabel = "Pregnancy age",
     babyAgeLabel = "Baby's age",
-    rateSubtitle = "Support us on Cafe Bazaar & Myket"
+    rateSubtitle = "Support us on Cafe Bazaar & Myket",
+    fontSizeLabel = "Font size",
+    fontSizeDialogTitle = "Adjust Font Size",
+    fontSizeSmall = "Small",
+    fontSizeNormal = "Normal",
+    fontSizeMediumLarge = "Medium-Large",
+    fontSizeLarge = "Large",
+    fontSizePreviewTitle = "Madyar: Pregnancy & Baby Growth",
+    fontSizePreviewBody = "Pregnancy age: 12 weeks and 3 days",
+    fontSizeLimitHint = "Maximum size is capped so text stays neatly inside cards and buttons."
 )
