@@ -1,6 +1,6 @@
 {
-  "name": "my-pregnancy",
-  "description": "برنامه ردیاب و هفته شمار بارداری",
+  "name": "مادر یار",
+  "description": "مادریار: بارداری و رشد کودک",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -35,9 +35,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,7 +46,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -87,7 +84,6 @@ import com.abidarteam.ui.formatLocalizedDate
 import com.abidarteam.ui.formatNumberLocalized
 import com.abidarteam.ui.theme.LocalAppPalette
 import com.abidarteam.ui.toPersianNumbers
-import java.util.Calendar
 
 private const val TELEGRAM_CHANNEL_URL = "https://telegram.me/bUser_pregnancy/"
 
@@ -141,16 +137,6 @@ fun HiddifyHomeScreen(
         } catch (_: Exception) {
             Toast.makeText(context, strings.telegramError, Toast.LENGTH_SHORT).show()
         }
-    }
-
-    fun resetCurrentDateToToday() {
-        val now = Calendar.getInstance()
-        onCurrentDateUpdated(
-            now.get(Calendar.YEAR),
-            now.get(Calendar.MONTH) + 1,
-            now.get(Calendar.DAY_OF_MONTH)
-        )
-        Toast.makeText(context, strings.resetToTodaySuccess, Toast.LENGTH_SHORT).show()
     }
 
     if (showPrimaryDatePicker) {
@@ -233,25 +219,6 @@ fun HiddifyHomeScreen(
                         openTelegram()
                     },
                     testTag = "quick_action_telegram"
-                )
-
-                QuickActionSheetItem(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Today,
-                            contentDescription = strings.resetToToday,
-                            tint = palette.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    },
-                    title = strings.resetToToday,
-                    subtitle = displayCurrentDateText,
-                    fontFamily = fontFamily,
-                    onClick = {
-                        showQuickActionsSheet = false
-                        resetCurrentDateToToday()
-                    },
-                    testTag = "quick_action_today"
                 )
 
                 QuickActionSheetItem(
@@ -404,110 +371,74 @@ fun HiddifyHomeScreen(
             ) {
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // 2. Top Outlined Summary Card (Hiddify profile card layout)
+                // 2. Top Outlined Summary Card (full-width clean start date card)
                 Surface(
+                    onClick = { showPrimaryDatePicker = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 520.dp),
+                        .widthIn(max = 520.dp)
+                        .testTag("btn_pick_date"),
                     shape = RoundedCornerShape(20.dp),
                     color = Color.White.copy(alpha = 0.92f),
                     border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.28f))
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 72.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Reset current date to Today side button
-                        Box(
-                            modifier = Modifier
-                                .width(56.dp)
-                                .heightIn(min = 72.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = ripple(color = palette.primary)
-                                ) { resetCurrentDateToToday() }
-                                .testTag("btn_reset_today"),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            Text(
+                                text = primaryDateTitle,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF667373),
+                                fontFamily = fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
                             Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = strings.resetToToday,
-                                tint = palette.primary,
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = Color(0xFF667373),
                                 modifier = Modifier.size(22.dp)
                             )
                         }
 
-                        VerticalDivider(
-                            modifier = Modifier.height(48.dp),
-                            color = palette.primary.copy(alpha = 0.16f)
-                        )
-
-                        // Main clickable date selector area
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = ripple(color = palette.primary)
-                                ) { showPrimaryDatePicker = true }
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                .testTag("btn_pick_date"),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                        // Pregnancy mode ONLY: sleek thin progress bar inside card
+                        if (!isBabyMode) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(palette.primary.copy(alpha = 0.12f))
                             ) {
-                                Text(
-                                    text = primaryDateTitle,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF667373),
-                                    fontFamily = fontFamily,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = Color(0xFF667373),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // Pregnancy mode ONLY: sleek thin progress bar inside card
-                            if (!isBabyMode) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .fillMaxWidth(pregnancyProgress)
                                         .height(5.dp)
                                         .clip(RoundedCornerShape(3.dp))
-                                        .background(palette.primary.copy(alpha = 0.12f))
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(pregnancyProgress)
-                                            .height(5.dp)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .background(palette.primary)
-                                    )
-                                }
+                                        .background(palette.primary)
+                                )
                             }
-
-                            Text(
-                                text = displayPrimaryDateText,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1B2424),
-                                fontFamily = fontFamily,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
+
+                        Text(
+                            text = displayPrimaryDateText,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1B2424),
+                            fontFamily = fontFamily,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
