@@ -53,20 +53,22 @@ fun isPackageInstalled(context: Context, packageName: String): Boolean {
 }
 
 fun getInstallerMarket(context: Context): String? {
-    val installer = try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getInstallerPackageName(context.packageName)
-        }
-    } catch (_: Exception) {
-        null
-    }
-    return when (installer) {
+    fun mapPackage(pkg: String?): String? = when (pkg) {
         "com.farsitel.bazaar" -> "bazaar"
         "ir.mservices.market" -> "myket"
         else -> null
+    }
+
+    return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val info = context.packageManager.getInstallSourceInfo(context.packageName)
+            mapPackage(info.installingPackageName) ?: mapPackage(info.initiatingPackageName)
+        } else {
+            @Suppress("DEPRECATION")
+            mapPackage(context.packageManager.getInstallerPackageName(context.packageName))
+        }
+    } catch (_: Exception) {
+        null
     }
 }
 

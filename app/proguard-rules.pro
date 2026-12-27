@@ -25,3 +25,9 @@
 -dontwarn org.joda.time.**
 -keep class org.joda.time.** { *; }
 -keep interface org.joda.time.** { *; }
+
+# Cafe Bazaar Updater SDK
+-keep class com.farsitel.bazaar.** { *; }
+-keep interface com.farsitel.bazaar.** { *; }
+-keep class ir.cafebazaar.** { *; }
+-keep interface ir.cafebazaar.** { *; }

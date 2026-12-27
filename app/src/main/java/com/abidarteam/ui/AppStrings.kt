@@ -256,7 +256,27 @@ data class AppStrings(
     val fontSizeLarge: String,
     val fontSizePreviewTitle: String,
     val fontSizePreviewBody: String,
-    val fontSizeLimitHint: String
+    val fontSizeLimitHint: String,
+    // In-app update (Cafe Bazaar & Myket)
+    val updateTitle: String,
+    val updateRowSubtitle: String,
+    val updateChecking: String,
+    val updateUpToDateTitle: String,
+    val updateUpToDateMessage: String,
+    val updateAvailableTitle: String,
+    val updateAvailableMessage: String,
+    val updateDownloadedTitle: String,
+    val updateDownloadedMessage: String,
+    val updateNowButton: String,
+    val installUpdateButton: String,
+    val updateChooseMarketTitle: String,
+    val updateChooseMarketMessage: String,
+    val updateFromBazaarButton: String,
+    val updateFromMyketButton: String,
+    val updateOpenBazaarPageButton: String,
+    val updateErrorTitle: String,
+    val updateErrorMessage: String,
+    val updateMyketLaunchedToast: String
 ) {
     fun cadenceLabel(frequency: ReminderFrequency): String = when (frequency) {
         ReminderFrequency.DAILY -> reminderDaily
@@ -406,7 +426,26 @@ val PersianStrings = AppStrings(
     fontSizeLarge = "بزرگ",
     fontSizePreviewTitle = "مادریار: بارداری و رشد کودک",
     fontSizePreviewBody = "سن بارداری ۱۲ هفته و ۳ روز • همراه روزانه شما",
-    fontSizeLimitHint = "حداکثر اندازه طوری تنظیم شده که نوشته‌ها از کادرها بیرون نزنند."
+    fontSizeLimitHint = "حداکثر اندازه طوری تنظیم شده که نوشته‌ها از کادرها بیرون نزنند.",
+    updateTitle = "بروزرسانی برنامه",
+    updateRowSubtitle = "بررسی نسخه جدید از کافه‌بازار یا مایکت",
+    updateChecking = "در حال بررسی نسخه جدید...",
+    updateUpToDateTitle = "برنامه به‌روز است",
+    updateUpToDateMessage = "شما از آخرین نسخه برنامه «مادر یار» استفاده می‌کنید.",
+    updateAvailableTitle = "نسخه جدید در دسترس است",
+    updateAvailableMessage = "نسخه جدیدی از برنامه در کافه‌بازار منتشر شده است. برای دریافت بهبودها و امکانات جدید، برنامه را بروزرسانی کنید.",
+    updateDownloadedTitle = "بروزرسانی آماده نصب است",
+    updateDownloadedMessage = "نسخه جدید توسط کافه‌بازار دانلود شده است. برای تکمیل بروزرسانی، روی «نصب نسخه جدید» بزنید.",
+    updateNowButton = "بروزرسانی",
+    installUpdateButton = "نصب نسخه جدید",
+    updateChooseMarketTitle = "انتخاب مارکت برای بروزرسانی",
+    updateChooseMarketMessage = "از کدام مارکت می‌خواهید نسخه جدید برنامه را بررسی و دریافت کنید؟",
+    updateFromBazaarButton = "بررسی از کافه‌بازار",
+    updateFromMyketButton = "بررسی از مایکت",
+    updateOpenBazaarPageButton = "مشاهده در کافه‌بازار",
+    updateErrorTitle = "خطا در بررسی بروزرسانی",
+    updateErrorMessage = "امکان بررسی خودکار نسخه جدید وجود نداشت. لطفاً اتصال اینترنت و به‌روز بودن مارکت را بررسی کنید.",
+    updateMyketLaunchedToast = "در حال بررسی بروزرسانی در مایکت..."
 )
 
 val EnglishStrings = AppStrings(
@@ -546,5 +585,24 @@ val EnglishStrings = AppStrings(
     fontSizeLarge = "Large",
     fontSizePreviewTitle = "Madyar: Pregnancy & Baby Growth",
     fontSizePreviewBody = "Pregnancy age: 12 weeks and 3 days",
-    fontSizeLimitHint = "Maximum size is capped so text stays neatly inside cards and buttons."
+    fontSizeLimitHint = "Maximum size is capped so text stays neatly inside cards and buttons.",
+    updateTitle = "Check for Updates",
+    updateRowSubtitle = "Via Cafe Bazaar or Myket",
+    updateChecking = "Checking for updates...",
+    updateUpToDateTitle = "App is Up to Date",
+    updateUpToDateMessage = "You are already using the latest version of Madyar.",
+    updateAvailableTitle = "Update Available",
+    updateAvailableMessage = "A newer version is available on Cafe Bazaar. Update now to get the latest improvements.",
+    updateDownloadedTitle = "Update Ready to Install",
+    updateDownloadedMessage = "A newer version has been downloaded by Cafe Bazaar. Tap Install to finish updating.",
+    updateNowButton = "Update Now",
+    installUpdateButton = "Install Update",
+    updateChooseMarketTitle = "Choose Store to Update",
+    updateChooseMarketMessage = "Select which store you would like to check for updates:",
+    updateFromBazaarButton = "Check on Cafe Bazaar",
+    updateFromMyketButton = "Check on Myket",
+    updateOpenBazaarPageButton = "Open in Cafe Bazaar",
+    updateErrorTitle = "Update Check Failed",
+    updateErrorMessage = "Could not automatically check for updates. Please verify your internet connection and store app.",
+    updateMyketLaunchedToast = "Checking for updates in Myket..."
 )

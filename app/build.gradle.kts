@@ -139,6 +139,7 @@ dependencies {
   // implementation(libs.persian.date.picker)
   implementation(libs.joda.time)
   implementation(libs.coil.compose)
+  implementation(libs.bazaar.updater)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // implementation(libs.firebase.appcheck.recaptcha)

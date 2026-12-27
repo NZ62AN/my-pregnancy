@@ -34,7 +34,11 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +83,9 @@ import com.abidarteam.ui.theme.BabyTeal
 import com.abidarteam.ui.theme.HotPink
 import com.abidarteam.ui.theme.LocalAppPalette
 import com.abidarteam.ui.toPersianNumbers
+import com.abidarteam.update.AppUpdater
+import com.abidarteam.update.PreferredUpdateMarket
+import com.abidarteam.update.UpdateCheckState
 
 private const val SETTINGS_TELEGRAM_URL = "https://telegram.me/bUser_pregnancy/"
 
@@ -131,11 +138,26 @@ fun SettingsScreen(
     var showFontSizeDialog by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var updateState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
 
     val reminderSummary = if (reminderEnabled) {
         "${strings.reminderEnabledShort} • ${strings.cadenceLabel(reminderFrequency)} • ${formatTimeLocalized(reminderHour, reminderMinute, isFarsi)}"
     } else {
         strings.reminderDisabledShort
+    }
+
+    fun triggerUpdateCheck(preferred: PreferredUpdateMarket = PreferredUpdateMarket.AUTO) {
+        AppUpdater.checkForUpdate(
+            context = context,
+            preferredMarket = preferred,
+            onState = { newState -> updateState = newState },
+            onMyketLaunched = {
+                Toast.makeText(context, strings.updateMyketLaunchedToast, Toast.LENGTH_SHORT).show()
+            },
+            onNoMarketFound = {
+                Toast.makeText(context, strings.marketNotFoundError, Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 
     fun openTelegram() {
@@ -331,6 +353,390 @@ fun SettingsScreen(
         )
     }
 
+    // Update status & store selection dialogs (Cafe Bazaar SDK + Myket Intent)
+    when (val currentUpdateState = updateState) {
+        UpdateCheckState.Idle -> Unit
+
+        UpdateCheckState.Checking -> {
+            AlertDialog(
+                onDismissRequest = {},
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                text = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            color = palette.primary,
+                            strokeWidth = 3.dp
+                        )
+                        Text(
+                            text = strings.updateChecking,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF1B2424),
+                            fontFamily = fontFamily
+                        )
+                    }
+                },
+                confirmButton = {}
+            )
+        }
+
+        UpdateCheckState.ChooseMarket -> {
+            AlertDialog(
+                onDismissRequest = { updateState = UpdateCheckState.Idle },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Text(
+                        text = strings.updateChooseMarketTitle,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1B2424),
+                        fontFamily = fontFamily
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = strings.updateChooseMarketMessage,
+                            fontSize = 14.sp,
+                            lineHeight = 22.sp,
+                            color = Color(0xFF424D4D),
+                            fontFamily = fontFamily
+                        )
+                        Button(
+                            onClick = { triggerUpdateCheck(PreferredUpdateMarket.BAZAAR) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = palette.primary,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("btn_update_bazaar")
+                        ) {
+                            Text(
+                                text = strings.updateFromBazaarButton,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily
+                            )
+                        }
+                        Button(
+                            onClick = { triggerUpdateCheck(PreferredUpdateMarket.MYKET) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF0091EA),
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("btn_update_myket")
+                        ) {
+                            Text(
+                                text = strings.updateFromMyketButton,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily
+                            )
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(
+                        onClick = { updateState = UpdateCheckState.Idle },
+                        modifier = Modifier.testTag("btn_update_choose_cancel")
+                    ) {
+                        Text(
+                            text = strings.cancel,
+                            color = Color(0xFF6B7777),
+                            fontFamily = fontFamily
+                        )
+                    }
+                }
+            )
+        }
+
+        is UpdateCheckState.UpToDate -> {
+            val installedVer = if (isFarsi) {
+                toPersianNumbers("${currentUpdateState.installedVersionName} (${currentUpdateState.installedVersionCode})")
+            } else {
+                "${currentUpdateState.installedVersionName} (${currentUpdateState.installedVersionCode})"
+            }
+            AlertDialog(
+                onDismissRequest = { updateState = UpdateCheckState.Idle },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Text(
+                        text = strings.updateUpToDateTitle,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1B2424),
+                        fontFamily = fontFamily
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = strings.updateUpToDateMessage,
+                            fontSize = 14.sp,
+                            lineHeight = 22.sp,
+                            color = Color(0xFF424D4D),
+                            fontFamily = fontFamily
+                        )
+                        Text(
+                            text = "${strings.versionLabel}: $installedVer",
+                            fontSize = 12.sp,
+                            color = Color(0xFF6B7777),
+                            fontFamily = fontFamily
+                        )
+                    }
+                },
+                confirmButton = {
+                    if (currentUpdateState.canOpenBazaarPage) {
+                        TextButton(
+                            onClick = {
+                                updateState = UpdateCheckState.Idle
+                                if (!AppUpdater.openBazaarDetailsPage(context)) {
+                                    Toast.makeText(context, strings.marketNotFoundError, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.testTag("btn_update_uptodate_bazaar")
+                        ) {
+                            Text(
+                                text = strings.updateOpenBazaarPageButton,
+                                color = palette.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily
+                            )
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { updateState = UpdateCheckState.Idle },
+                            modifier = Modifier.testTag("btn_update_uptodate_done")
+                        ) {
+                            Text(
+                                text = strings.doneShort,
+                                color = palette.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily
+                            )
+                        }
+                    }
+                },
+                dismissButton = if (currentUpdateState.canOpenBazaarPage) {
+                    {
+                        TextButton(
+                            onClick = { updateState = UpdateCheckState.Idle },
+                            modifier = Modifier.testTag("btn_update_uptodate_done")
+                        ) {
+                            Text(
+                                text = strings.doneShort,
+                                color = Color(0xFF6B7777),
+                                fontFamily = fontFamily
+                            )
+                        }
+                    }
+                } else {
+                    null
+                }
+            )
+        }
+
+        is UpdateCheckState.UpdateAvailable -> {
+            AlertDialog(
+                onDismissRequest = { updateState = UpdateCheckState.Idle },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Text(
+                        text = strings.updateAvailableTitle,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1B2424),
+                        fontFamily = fontFamily
+                    )
+                },
+                text = {
+                    Text(
+                        text = strings.updateAvailableMessage,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        color = Color(0xFF424D4D),
+                        fontFamily = fontFamily
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            updateState = UpdateCheckState.Idle
+                            if (!AppUpdater.launchBazaarUpdate(context)) {
+                                Toast.makeText(context, strings.marketNotFoundError, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.testTag("btn_update_now")
+                    ) {
+                        Text(
+                            text = strings.updateNowButton,
+                            color = palette.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = fontFamily
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { updateState = UpdateCheckState.Idle },
+                        modifier = Modifier.testTag("btn_update_available_cancel")
+                    ) {
+                        Text(
+                            text = strings.cancel,
+                            color = Color(0xFF6B7777),
+                            fontFamily = fontFamily
+                        )
+                    }
+                }
+            )
+        }
+
+        is UpdateCheckState.DownloadedReadyToInstall -> {
+            AlertDialog(
+                onDismissRequest = { updateState = UpdateCheckState.Idle },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Text(
+                        text = strings.updateDownloadedTitle,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1B2424),
+                        fontFamily = fontFamily
+                    )
+                },
+                text = {
+                    Text(
+                        text = strings.updateDownloadedMessage,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        color = Color(0xFF424D4D),
+                        fontFamily = fontFamily
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            updateState = UpdateCheckState.Idle
+                            AppUpdater.installBazaarDownloadedUpdate(context)
+                        },
+                        modifier = Modifier.testTag("btn_update_install")
+                    ) {
+                        Text(
+                            text = strings.installUpdateButton,
+                            color = palette.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = fontFamily
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { updateState = UpdateCheckState.Idle },
+                        modifier = Modifier.testTag("btn_update_install_cancel")
+                    ) {
+                        Text(
+                            text = strings.cancel,
+                            color = Color(0xFF6B7777),
+                            fontFamily = fontFamily
+                        )
+                    }
+                }
+            )
+        }
+
+        is UpdateCheckState.Error -> {
+            AlertDialog(
+                onDismissRequest = { updateState = UpdateCheckState.Idle },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Text(
+                        text = strings.updateErrorTitle,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1B2424),
+                        fontFamily = fontFamily
+                    )
+                },
+                text = {
+                    Text(
+                        text = strings.updateErrorMessage,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        color = Color(0xFF424D4D),
+                        fontFamily = fontFamily
+                    )
+                },
+                confirmButton = {
+                    if (currentUpdateState.canOpenBazaarPage) {
+                        TextButton(
+                            onClick = {
+                                updateState = UpdateCheckState.Idle
+                                if (!AppUpdater.openBazaarDetailsPage(context)) {
+                                    Toast.makeText(context, strings.marketNotFoundError, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.testTag("btn_update_open_bazaar")
+                        ) {
+                            Text(
+                                text = strings.updateOpenBazaarPageButton,
+                                color = palette.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily
+                            )
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { updateState = UpdateCheckState.Idle },
+                            modifier = Modifier.testTag("btn_update_error_done")
+                        ) {
+                            Text(
+                                text = strings.doneShort,
+                                color = palette.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = fontFamily
+                            )
+                        }
+                    }
+                },
+                dismissButton = if (currentUpdateState.canOpenBazaarPage) {
+                    {
+                        TextButton(
+                            onClick = { updateState = UpdateCheckState.Idle },
+                            modifier = Modifier.testTag("btn_update_error_cancel")
+                        ) {
+                            Text(
+                                text = strings.doneShort,
+                                color = Color(0xFF6B7777),
+                                fontFamily = fontFamily
+                            )
+                        }
+                    }
+                } else {
+                    null
+                }
+            )
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -480,6 +886,22 @@ fun SettingsScreen(
                 fontFamily = fontFamily,
                 onClick = onOpenRating,
                 testTag = "settings_row_rate"
+            )
+
+            SettingsListRow(
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.SystemUpdate,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                title = strings.updateTitle,
+                subtitle = strings.updateRowSubtitle,
+                fontFamily = fontFamily,
+                onClick = { triggerUpdateCheck() },
+                testTag = "settings_row_update"
             )
 
             SettingsListRow(

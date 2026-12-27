@@ -308,25 +308,6 @@ fun HiddifyHomeScreen(
                             )
                         }
 
-                        // Pregnancy mode ONLY: sleek thin progress bar inside card
-                        if (!isBabyMode) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(palette.primary.copy(alpha = 0.12f))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(pregnancyProgress)
-                                        .height(5.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(palette.primary)
-                                )
-                            }
-                        }
-
                         Text(
                             text = displayPrimaryDateText,
                             fontSize = 21.sp,

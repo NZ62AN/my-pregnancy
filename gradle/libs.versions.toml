@@ -41,6 +41,7 @@ secretsGradlePlugin = "2.0.1"
 googleServices = "4.5.0"
 workRuntimeKtx = "2.10.1"
 exifinterface = "1.3.7"
+bazaarUpdater = "1.2.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -95,6 +96,7 @@ persian-date-picker = { group = "io.github.faridsolgi", name = "persian-date-pic
 joda-time = { group = "joda-time", name = "joda-time", version = "2.12.5" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
+bazaar-updater = { group = "com.github.cafebazaar", name = "bazaarUpdater", version.ref = "bazaarUpdater" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
