@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -93,8 +95,10 @@ import com.abidarteam.update.PreferredUpdateMarket
 import com.abidarteam.update.UpdateCheckState
 
 private const val SETTINGS_TELEGRAM_URL = "https://telegram.me/bUser_pregnancy/"
-private val BazaarBrandGreen = Color(0xFF00A859)
-private val MyketBrandBlue = Color(0xFF0084FF)
+private val BazaarGradientTop = Color(0xFF66C618)
+private val BazaarBrandGreen = Color(0xFF30AF35)
+private val BazaarGradientBottom = Color(0xFF019D4F)
+private val MyketBrandBlue = Color(0xFF0E94EB)
 
 private val FONT_SCALE_PRESETS = listOf(0.90f, 1.00f, 1.08f, 1.16f)
 
@@ -436,26 +440,48 @@ fun SettingsScreen(
                         Button(
                             onClick = { triggerUpdateCheck(PreferredUpdateMarket.BAZAAR) },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = BazaarBrandGreen,
+                                containerColor = Color.Transparent,
                                 contentColor = Color.White
                             ),
+                            contentPadding = PaddingValues(0.dp),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("btn_update_bazaar")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.SystemUpdate,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = strings.updateFromBazaarButton,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = fontFamily
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        brush = Brush.verticalGradient(
+                                            colors = listOf(
+                                                BazaarGradientTop,
+                                                BazaarBrandGreen,
+                                                BazaarGradientBottom
+                                            )
+                                        ),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.SystemUpdate,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = strings.updateFromBazaarButton,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = fontFamily
+                                    )
+                                }
+                            }
                         }
                         Button(
                             onClick = { triggerUpdateCheck(PreferredUpdateMarket.MYKET) },
