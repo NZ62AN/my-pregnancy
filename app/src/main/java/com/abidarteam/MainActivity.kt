@@ -686,7 +686,6 @@ fun PregnancyTrackerApp(
                                                 currentGd = gd
                                                 Toast.makeText(context, strings.currentDateChangedSuccess, Toast.LENGTH_SHORT).show()
                                             },
-                                            onOpenRating = { showRatingDialog = true },
                                             onPlayTimeLapseClick = {
                                                 if (frames.isNotEmpty()) {
                                                     navigateTo(AppRoute.TIMELAPSE)

@@ -1,14 +1,9 @@
 package com.abidarteam.ui.screens
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,22 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -85,9 +71,6 @@ import com.abidarteam.ui.formatNumberLocalized
 import com.abidarteam.ui.theme.LocalAppPalette
 import com.abidarteam.ui.toPersianNumbers
 
-private const val TELEGRAM_CHANNEL_URL = "https://telegram.me/bUser_pregnancy/"
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HiddifyHomeScreen(
     modifier: Modifier = Modifier,
@@ -110,11 +93,9 @@ fun HiddifyHomeScreen(
     onAutoOpenConsumed: () -> Unit,
     onPrimaryDateUpdated: (Int, Int, Int) -> Unit,
     onCurrentDateUpdated: (Int, Int, Int) -> Unit,
-    onOpenRating: () -> Unit,
     onPlayTimeLapseClick: () -> Unit,
     onOpenAlbumClick: () -> Unit
 ) {
-    val context = LocalContext.current
     val palette = LocalAppPalette.current
     val isBabyMode = userMode == UserMode.BABY
 
@@ -128,16 +109,6 @@ fun HiddifyHomeScreen(
 
     var showPrimaryDatePicker by remember { mutableStateOf(false) }
     var showCurrentDatePicker by remember { mutableStateOf(false) }
-    var showQuickActionsSheet by remember { mutableStateOf(false) }
-
-    fun openTelegram() {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM_CHANNEL_URL))
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(context, strings.telegramError, Toast.LENGTH_SHORT).show()
-        }
-    }
 
     if (showPrimaryDatePicker) {
         ModernDatePickerDialog(
@@ -177,69 +148,6 @@ fun HiddifyHomeScreen(
         if (autoOpenPrimaryDatePicker) {
             onAutoOpenConsumed()
             showPrimaryDatePicker = true
-        }
-    }
-
-    if (showQuickActionsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showQuickActionsSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color.White,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = strings.quickActionsLabel,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E2929),
-                    fontFamily = fontFamily,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-
-                QuickActionSheetItem(
-                    icon = {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_telegram),
-                            contentDescription = strings.telegramChannelTitle,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    },
-                    title = strings.telegramChannelTitle,
-                    subtitle = strings.telegramChannelSubtitle,
-                    fontFamily = fontFamily,
-                    onClick = {
-                        showQuickActionsSheet = false
-                        openTelegram()
-                    },
-                    testTag = "quick_action_telegram"
-                )
-
-                QuickActionSheetItem(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = strings.rateDialogTitle,
-                            tint = Color(0xFFF5A623),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    },
-                    title = strings.rateDialogTitle,
-                    subtitle = strings.rateSubtitle,
-                    fontFamily = fontFamily,
-                    onClick = {
-                        showQuickActionsSheet = false
-                        onOpenRating()
-                    },
-                    testTag = "quick_action_rate"
-                )
-            }
         }
     }
 
@@ -348,17 +256,6 @@ fun HiddifyHomeScreen(
                             maxLines = 1
                         )
                     }
-                }
-
-                IconButton(
-                    onClick = ::openTelegram,
-                    modifier = Modifier.testTag("btn_telegram")
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_telegram),
-                        contentDescription = strings.telegramChannelTitle,
-                        modifier = Modifier.size(30.dp)
-                    )
                 }
             }
 
@@ -678,90 +575,6 @@ fun HiddifyHomeScreen(
                 }
 
                 Spacer(modifier = Modifier.weight(0.65f).heightIn(min = 24.dp))
-
-                // 6. Hiddify-style bottom Quick Actions pill chip above NavigationBar
-                Surface(
-                    onClick = { showQuickActionsSheet = true },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .padding(bottom = 10.dp)
-                        .testTag("btn_quick_actions"),
-                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
-                    color = palette.primary.copy(alpha = 0.12f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = strings.quickActionsLabel,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.primaryDark,
-                            fontFamily = fontFamily,
-                            maxLines = 1
-                        )
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = null,
-                            tint = palette.primaryDark,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickActionSheetItem(
-    icon: @Composable () -> Unit,
-    title: String,
-    subtitle: String,
-    fontFamily: FontFamily,
-    onClick: () -> Unit,
-    testTag: String
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .testTag(testTag),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFF7F9F9)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(28.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                icon()
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1D2828),
-                    fontFamily = fontFamily
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    color = Color(0xFF6B7878),
-                    fontFamily = fontFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
