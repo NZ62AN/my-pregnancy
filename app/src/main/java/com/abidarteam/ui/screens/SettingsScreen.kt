@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,16 +79,22 @@ import com.abidarteam.reminder.ReminderFrequency
 import com.abidarteam.ui.AppStrings
 import com.abidarteam.ui.UserMode
 import com.abidarteam.ui.components.ReminderConfigSection
+import com.abidarteam.ui.components.getInstallerMarket
+import com.abidarteam.ui.components.isPackageInstalled
 import com.abidarteam.ui.formatTimeLocalized
 import com.abidarteam.ui.theme.BabyTeal
 import com.abidarteam.ui.theme.HotPink
 import com.abidarteam.ui.theme.LocalAppPalette
 import com.abidarteam.ui.toPersianNumbers
 import com.abidarteam.update.AppUpdater
+import com.abidarteam.update.BAZAAR_PACKAGE
+import com.abidarteam.update.MYKET_PACKAGE
 import com.abidarteam.update.PreferredUpdateMarket
 import com.abidarteam.update.UpdateCheckState
 
 private const val SETTINGS_TELEGRAM_URL = "https://telegram.me/bUser_pregnancy/"
+private val BazaarBrandGreen = Color(0xFF00A859)
+private val MyketBrandBlue = Color(0xFF0084FF)
 
 private val FONT_SCALE_PRESETS = listOf(0.90f, 1.00f, 1.08f, 1.16f)
 
@@ -130,6 +137,21 @@ fun SettingsScreen(
     val palette = LocalAppPalette.current
     val versionDisplay = remember(isFarsi) {
         if (isFarsi) toPersianNumbers(BuildConfig.VERSION_NAME) else BuildConfig.VERSION_NAME
+    }
+    val updateIconTint = remember(palette.primary) {
+        when (getInstallerMarket(context)) {
+            "bazaar" -> BazaarBrandGreen
+            "myket" -> MyketBrandBlue
+            else -> {
+                val hasBazaar = isPackageInstalled(context, BAZAAR_PACKAGE)
+                val hasMyket = isPackageInstalled(context, MYKET_PACKAGE)
+                when {
+                    hasBazaar && !hasMyket -> BazaarBrandGreen
+                    hasMyket && !hasBazaar -> MyketBrandBlue
+                    else -> palette.primary
+                }
+            }
+        }
     }
 
     var showModeDialog by remember { mutableStateOf(false) }
@@ -414,7 +436,7 @@ fun SettingsScreen(
                         Button(
                             onClick = { triggerUpdateCheck(PreferredUpdateMarket.BAZAAR) },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
+                                containerColor = BazaarBrandGreen,
                                 contentColor = Color.White
                             ),
                             shape = RoundedCornerShape(14.dp),
@@ -423,6 +445,12 @@ fun SettingsScreen(
                                 .height(48.dp)
                                 .testTag("btn_update_bazaar")
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.SystemUpdate,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = strings.updateFromBazaarButton,
                                 fontWeight = FontWeight.Bold,
@@ -432,7 +460,7 @@ fun SettingsScreen(
                         Button(
                             onClick = { triggerUpdateCheck(PreferredUpdateMarket.MYKET) },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF0091EA),
+                                containerColor = MyketBrandBlue,
                                 contentColor = Color.White
                             ),
                             shape = RoundedCornerShape(14.dp),
@@ -441,6 +469,12 @@ fun SettingsScreen(
                                 .height(48.dp)
                                 .testTag("btn_update_myket")
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.SystemUpdate,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = strings.updateFromMyketButton,
                                 fontWeight = FontWeight.Bold,
@@ -514,7 +548,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = strings.updateOpenBazaarPageButton,
-                                color = palette.primary,
+                                color = BazaarBrandGreen,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = fontFamily
                             )
@@ -587,7 +621,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = strings.updateNowButton,
-                            color = palette.primary,
+                            color = BazaarBrandGreen,
                             fontWeight = FontWeight.Bold,
                             fontFamily = fontFamily
                         )
@@ -641,7 +675,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = strings.installUpdateButton,
-                            color = palette.primary,
+                            color = BazaarBrandGreen,
                             fontWeight = FontWeight.Bold,
                             fontFamily = fontFamily
                         )
@@ -698,7 +732,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = strings.updateOpenBazaarPageButton,
-                                color = palette.primary,
+                                color = BazaarBrandGreen,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = fontFamily
                             )
@@ -893,7 +927,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Default.SystemUpdate,
                         contentDescription = null,
-                        tint = palette.primary,
+                        tint = updateIconTint,
                         modifier = Modifier.size(24.dp)
                     )
                 },
